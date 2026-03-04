@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Academic To-Do List</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #020617; /* Fons fosc profund per defecte */
+        }
+
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 10px;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+
+        .slide-in {
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(20px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .difficulty-facil { color: #4ade80; background: rgba(74, 222, 128, 0.1); border-color: #4ade80; }
+        .difficulty-medio { color: #fbbf24; background: rgba(251, 191, 36, 0.1); border-color: #fbbf24; }
+        .difficulty-dificil { color: #f87171; background: rgba(248, 113, 113, 0.1); border-color: #f87171; }
+    </style>
+</head>
+<body class="text-slate-200">
+
+    <div id="app" class="max-w-md mx-auto h-screen bg-[#0f172a] shadow-2xl overflow-hidden flex flex-col relative">
+        <!-- Contenidor de Vistes -->
+        <div id="view-container" class="h-full flex flex-col">
+            <!-- La vista es carregarà dinàmicament aquí -->
+        </div>
+
+        <!-- Botó Flotant (FAB) -->
+        <button class="absolute bottom-8 right-8 bg-indigo-500 w-14 h-14 rounded-2xl shadow-xl shadow-indigo-500/40 flex items-center justify-center transition-transform hover:scale-110 active:scale-95 z-50">
+            <i data-lucide="plus" class="text-white w-8 h-8"></i>
+        </button>
+    </div>
+
+    <script>
+        // Estat de l'aplicació
+        let currentView = 'month';
+        let selectedDate = new Date(2023, 9, 14); // Octubre 14, 2023
+        
+        let tasks = [
+            { id: 1, date: '2023-10-14', title: "Càlcul Multivariable", topic: "Integrals Triples", time: "09:00", duration: "1.5h", difficulty: "Difícil", completed: false },
+            { id: 2, date: '2023-10-14', title: "Història de l'Art", topic: "Renaixement Italià", time: "11:00", duration: "1h", difficulty: "Fàcil", completed: true },
+            { id: 3, date: '2023-10-16', title: "Física Quàntica", topic: "Efecte Fotoelèctric", time: "14:00", duration: "2h", difficulty: "Medio", completed: false }
+        ];
+
+        const hours = Array.from({ length: 12 }, (_, i) => `${String(i + 8).padStart(2, '0')}:00`);
+
+        function renderApp() {
+            const container = document.getElementById('view-container');
+            if (currentView === 'month') {
+                renderMonthView(container);
+            } else {
+                renderDayView(container);
+            }
+            lucide.createIcons();
+        }
+
+        function renderMonthView(container) {
+            const year = 2023;
+            const month = 9; // Octubre
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            const firstDay = new Date(year, month, 1).getDay();
+            const emptySlots = firstDay === 0 ? 6 : firstDay - 1;
+
+            let calendarHTML = '';
+            for (let i = 0; i < emptySlots; i++) {
+                calendarHTML += `<div class="aspect-square"></div>`;
+            }
+
+            for (let i = 1; i <= daysInMonth; i++) {
+                const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(i).padStart(2, '0')}`;
+                const dayTasks = tasks.filter(t => t.date === dateStr);
+                const isSelected = selectedDate.getDate() === i;
+                
+                calendarHTML += `
+                    <button onclick="selectDay(${i})" class="aspect-square rounded-xl flex flex-col items-center justify-center relative transition-all hover:bg-slate-800 bg-[#1e293b]/40 ${isSelected ? 'ring-2 ring-indigo-500 bg-indigo-500/10' : ''}">
+                        <span class="text-sm font-semibold ${dayTasks.length > 0 ? 'text-white' : 'text-slate-500'}">${i}</span>
+                        <div class="flex gap-0.5 mt-1">
+                            ${dayTasks.slice(0, 3).map(t => `<div class="w-1 h-1 rounded-full ${getDotColor(t.difficulty)}"></div>`).join('')}
+                        </div>
+                    </button>
+                `;
+            }
+
+            container.innerHTML = `
+                <div class="flex flex-col h-full fade-in">
+                    <header class="p-6 bg-[#1e293b] border-b border-slate-700/50">
+                        <div class="flex justify-between items-center mb-8">
+                            <div>
+                                <h1 class="text-2xl font-bold text-white">Octubre 2023</h1>
+                                <p class="text-slate-400 text-sm">${tasks.filter(t => !t.completed).length} tasques pendents</p>
+                            </div>
+                            <div class="bg-indigo-500 p-2 rounded-xl">
+                                <i data-lucide="calendar" class="text-white w-6 h-6"></i>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-7 gap-1 text-center">
+                            ${['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(d => `<span class="text-[10px] font-bold text-slate-500 uppercase">${d}</span>`).join('')}
+                        </div>
+                    </header>
+                    <main class="flex-1 p-4 overflow-y-auto">
+                        <div class="grid grid-cols-7 gap-2">
+                            ${calendarHTML}
+                        </div>
+                        <div class="mt-8 p-4 rounded-2xl bg-indigo-500/10 border border-indigo-500/20">
+                            <h4 class="text-indigo-300 text-xs font-bold uppercase mb-2">Pròxims Exàmens</h4>
+                            <div class="flex items-center justify-between">
+                                <p class="text-sm font-medium">Càlcul Multivariable</p>
+                                <span class="text-xs bg-red-400/20 text-red-400 px-2 py-1 rounded-lg font-bold">En 2 dies</span>
+                            </div>
+                        </div>
+                    </main>
+                </div>
+            `;
+        }
+
+        function renderDayView(container) {
+            const dateStr = selectedDate.toISOString().split('T')[0];
+            const dayName = selectedDate.toLocaleDateString('ca-ES', { weekday: 'long', day: 'numeric' });
+
+            let hoursHTML = hours.map(hour => {
+                const task = tasks.find(t => t.time === hour && t.date === dateStr);
+                return `
+                    <div class="flex gap-4 relative">
+                        <div class="w-12 text-right">
+                            <span class="text-xs font-semibold text-slate-500">${hour}</span>
+                        </div>
+                        <div class="absolute left-[3.45rem] top-4 bottom-[-2rem] w-[1px] bg-slate-800"></div>
+                        <div class="flex-1 min-h-[4rem]">
+                            ${task ? `
+                                <div class="relative p-4 rounded-2xl border-l-4 difficulty-${task.difficulty.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")} bg-slate-800/50 backdrop-blur-sm slide-in">
+                                    <div class="flex justify-between items-start mb-2">
+                                        <div>
+                                            <span class="text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider">
+                                                ${task.difficulty}
+                                            </span>
+                                            <h3 class="mt-1 font-bold ${task.completed ? 'line-through text-slate-500' : 'text-white'}">
+                                                ${task.title}
+                                            </h3>
+                                        </div>
+                                        <button onclick="toggleTask(${task.id})">
+                                            <i data-lucide="${task.completed ? 'check-circle-2' : 'circle'}" class="w-6 h-6 ${task.completed ? 'text-green-400' : 'text-slate-500'}"></i>
+                                        </button>
+                                    </div>
+                                    <div class="flex items-center gap-3 text-xs text-slate-400">
+                                        <div class="flex items-center gap-1"><i data-lucide="book-open" class="w-3 h-3"></i><span>${task.topic}</span></div>
+                                        <div class="flex items-center gap-1"><i data-lucide="clock" class="w-3 h-3"></i><span>${task.duration}</span></div>
+                                    </div>
+                                </div>
+                            ` : `<div class="h-full border-b border-slate-800/30 border-dashed"></div>`}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            container.innerHTML = `
+                <div class="flex flex-col h-full slide-in">
+                    <header class="p-6 bg-[#1e293b] border-b border-slate-700/50">
+                        <div class="flex items-center gap-4 mb-6">
+                            <button onclick="setView('month')" class="p-2 hover:bg-slate-800 rounded-xl transition-colors">
+                                <i data-lucide="arrow-left" class="w-6 h-6 text-slate-400"></i>
+                            </button>
+                            <div>
+                                <h1 class="text-xl font-bold text-white capitalize">${dayName}</h1>
+                                <p class="text-slate-400 text-xs uppercase font-semibold">Octubre 2023</p>
+                            </div>
+                        </div>
+                    </header>
+                    <main class="flex-1 overflow-y-auto p-4 custom-scrollbar">
+                        <div class="flex flex-col space-y-8 pt-4">
+                            ${hoursHTML}
+                        </div>
+                    </main>
+                </div>
+            `;
+        }
+
+        // Helpers
+        function setView(v) {
+            currentView = v;
+            renderApp();
+        }
+
+        function selectDay(day) {
+            selectedDate = new Date(2023, 9, day);
+            setView('day');
+        }
+
+        function toggleTask(id) {
+            const task = tasks.find(t => t.id === id);
+            if (task) task.completed = !task.completed;
+            renderApp();
+        }
+
+        function getDotColor(diff) {
+            if (diff === 'Difícil') return 'bg-red-400';
+            if (diff === 'Medio') return 'bg-yellow-400';
+            return 'bg-green-400';
+        }
+
+        // Inicialització
+        window.onload = renderApp;
+    </script>
+</body>
+</html>
